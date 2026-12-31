@@ -7,7 +7,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Lumina.Excel.Sheets;
 
-namespace SamplePlugin.Windows;
+namespace PFWebManager.Windows;
 
 public class MainWindow : Window, IDisposable
 {
@@ -35,6 +35,8 @@ public class MainWindow : Window, IDisposable
     public override void Draw()
     {
         ImGui.Text($"The random config bool is {plugin.Configuration.SomePropertyToBeSavedAndWithADefault}");
+        var pf = this.plugin.CurrentPF;
+        var MyPf = this.plugin.MyPf;
 
         if (ImGui.Button("Show Settings"))
         {
@@ -51,20 +53,6 @@ public class MainWindow : Window, IDisposable
             // Check if this child is drawing
             if (child.Success)
             {
-                ImGui.Text("Have a goat:");
-                var goatImage = Plugin.TextureProvider.GetFromFile(goatImagePath).GetWrapOrDefault();
-                if (goatImage != null)
-                {
-                    using (ImRaii.PushIndent(55f))
-                    {
-                        ImGui.Image(goatImage.Handle, goatImage.Size);
-                    }
-                }
-                else
-                {
-                    ImGui.Text("Image not found.");
-                }
-
                 ImGuiHelpers.ScaledDummy(20.0f);
 
                 // Example for other services that Dalamud provides.
@@ -84,7 +72,7 @@ public class MainWindow : Window, IDisposable
                 }
                 
                 ImGui.AlignTextToFramePadding();
-                ImGui.Text($"Current job:");
+                ImGui.Text($"Current job is");
                 
                 // Scaling hardcoded pixel values is important, as otherwise users with HUD scales above or below 100%
                 // won't be able to see everything.
@@ -100,21 +88,44 @@ public class MainWindow : Window, IDisposable
                 // If you want to see the Macro representation of this SeString use `.ToMacroString()`
                 // More info about SeStrings: https://dalamud.dev/plugin-development/sestring/
                 ImGui.Text(playerState.ClassJob.Value.Abbreviation.ToString());
-                
                 ImGui.SameLine();
-                ImGui.Text($" [Level {playerState.Level}]");
                 
-                // Example for querying Lumina, getting the name of our current area.
-                var territoryId = Plugin.ClientState.TerritoryType;
-                if (Plugin.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var territoryRow))
+                ImGui.Text($" [Level {playerState.Level}]");
+
+                if (MyPf==null)
                 {
-                    ImGui.Text($"Current location:");
-                    ImGui.SameLine(120 * ImGuiHelpers.GlobalScale);
-                    ImGui.Text(territoryRow.PlaceName.Value.Name.ToString());
+                    ImGui.Text($" PF not found");
                 }
                 else
                 {
-                    ImGui.Text("Invalid territory.");
+                ImGui.Text($" Listing: {MyPf.Name}");
+                ImGui.Text($" Description: {MyPf.Description}");
+                ImGui.Text($" Slots: {MyPf.SlotsFill}/{MyPf.Slots}");
+                ImGui.Text($" Duty: {MyPf.DutyN}");
+                ImGui.Text($" Duty Type: {MyPf.DutyType}");
+                var iconSize = new Vector2(28, 28);
+                int index = 0;
+                    foreach (uint slot in MyPf.SlotJobs)
+                    {
+                        if (index > 0)
+                        {
+                            ImGui.SameLine();
+                        } 
+                        if (slot != 0)
+                        {
+                            var jobTexture2 = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(62100 + slot)).GetWrapOrDefault();
+                            if (jobTexture2 != null)
+                            {
+                                ImGui.Image(jobTexture2.Handle, iconSize);
+                            }
+                        }
+                        else
+                        {
+                        }
+
+                        index++;
+                    }
+                    return;
                 }
             }
         }
